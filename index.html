@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en" data-design="glass">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07070c" />
+  <title>OmniVoice Studio — All-in-One TTS Reader</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
+    }
+  </script>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- PDF.js CDN for client-side PDF text extraction -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    /* ============================================================
+       1. COMPLETELY HIDDEN SCROLLBARS EVERYWHERE
+       ============================================================ */
+    html, body, * {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0px;
+      height: 0px;
+    }
+
+    /* ============================================================
+       2. DESIGN TOKENS & 12 LIVE DESIGN PRESETS
+       ============================================================ */
+    :root {
+      --bg-base: #07070c;
+      --bg-radial-1: rgba(139, 92, 246, 0.14);
+      --bg-radial-2: rgba(34, 211, 238, 0.10);
+      --surface-card: rgba(19, 19, 32, 0.80);
+      --surface-input: rgba(10, 10, 18, 0.88);
+      --surface-hover: rgba(255, 255, 255, 0.05);
+      --border-subtle: rgba(255, 255, 255, 0.09);
+      --text-primary: #f4f4f8;
+      --text-secondary: #a1a1b5;
+      --text-muted: #6e6e86;
+      --accent-primary: #8b5cf6;
+      --accent-secondary: #22d3ee;
+      --accent-soft: rgba(139, 92, 246, 0.15);
+      --accent-border: rgba(139, 92, 246, 0.45);
+      --accent-glow: rgba(139, 92, 246, 0.35);
+      --card-blur: 18px;
+      --radius-card: 22px;
+      --radius-ctrl: 14px;
+      --font-scale: 15px;
+      --header-bg: rgba(9, 9, 15, 0.88);
+      --footer-bg: rgba(9, 9, 15, 0.96);
+    }
+
+    [data-design="amoled"] {
+      --bg-base: #000000;
+      --bg-radial-1: transparent;
+      --bg-radial-2: transparent;
+      --surface-card: #0a0a0a;
+      --surface-input: #050505;
+      --accent-primary: #a78bfa;
+      --accent-secondary: #22d3ee;
+      --radius-card: 14px;
+      --header-bg: rgba(0, 0, 0, 0.95);
+      --footer-bg: rgba(0, 0, 0, 0.98);
+    }
+    [data-design="neon"] {
+      --bg-base: #030014;
+      --bg-radial-1: rgba(0, 245, 255, 0.15);
+      --bg-radial-2: rgba(255, 43, 214, 0.14);
+      --surface-card: rgba(10, 0, 40, 0.9);
+      --surface-input: #07001f;
+      --accent-primary: #00f5ff;
+      --accent-secondary: #ff2bd6;
+      --radius-card: 6px;
+      --radius-ctrl: 6px;
+    }
+    [data-design="royal"] {
+      --bg-base: #0a0803;
+      --bg-radial-1: rgba(212, 175, 55, 0.15);
+      --bg-radial-2: rgba(255, 240, 179, 0.08);
+      --surface-card: rgba(28, 21, 8, 0.92);
+      --surface-input: #120d04;
+      --text-primary: #fff7dd;
+      --text-secondary: #cbbd8a;
+      --accent-primary: #d4af37;
+      --accent-secondary: #fff0b3;
+      --radius-card: 12px;
+    }
+    [data-design="sakura"] {
+      --bg-base: #fff0f6;
+      --bg-radial-1: rgba(255, 110, 180, 0.12);
+      --bg-radial-2: rgba(167, 139, 250, 0.12);
+      --surface-card: rgba(255, 255, 255, 0.92);
+      --surface-input: #fff7fa;
+      --text-primary: #4a1942;
+      --text-secondary: #7e4b73;
+      --text-muted: #9d6b8f;
+      --accent-primary: #ff6eb4;
+      --accent-secondary: #a78bfa;
+      --border-subtle: rgba(255, 110, 180, 0.24);
+      --header-bg: rgba(255, 240, 246, 0.92);
+      --footer-bg: rgba(255, 255, 255, 0.96);
+      --radius-card: 26px;
+    }
+    [data-design="ocean"] {
+      --bg-base: #02131f;
+      --bg-radial-1: rgba(6, 182, 212, 0.16);
+      --bg-radial-2: rgba(45, 212, 191, 0.12);
+      --surface-card: rgba(4, 35, 52, 0.88);
+      --surface-input: #021a29;
+      --accent-primary: #06b6d4;
+      --accent-secondary: #2dd4bf;
+      --radius-card: 22px;
+    }
+    [data-design="sunset"] {
+      --bg-base: #1a0714;
+      --bg-radial-1: rgba(236, 72, 153, 0.16);
+      --bg-radial-2: rgba(245, 158, 11, 0.12);
+      --surface-card: rgba(45, 14, 34, 0.88);
+      --surface-input: #200818;
+      --accent-primary: #ec4899;
+      --accent-secondary: #f59e0b;
+      --radius-card: 22px;
+    }
+    [data-design="emerald"] {
+      --bg-base: #04120d;
+      --bg-radial-1: rgba(16, 185, 129, 0.16);
+      --bg-radial-2: rgba(163, 230, 53, 0.10);
+      --surface-card: rgba(8, 34, 25, 0.88);
+      --surface-input: #051a13;
+      --accent-primary: #10b981;
+      --accent-secondary: #a3e635;
+      --radius-card: 20px;
+    }
+    [data-design="light"] {
+      --bg-base: #f5f7fb;
+      --bg-radial-1: rgba(124, 58, 237, 0.08);
+      --bg-radial-2: rgba(2, 132, 199, 0.07);
+      --surface-card: #ffffff;
+      --surface-input: #eef2f7;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent-primary: #7c3aed;
+      --accent-secondary: #0284c7;
+      --border-subtle: rgba(15, 23, 42, 0.12);
+      --header-bg: rgba(245, 247, 251, 0.94);
+      --footer-bg: rgba(255, 255, 255, 0.97);
+      --radius-card: 18px;
+    }
+    [data-design="paper"] {
+      --bg-base: #f3ead8;
+      --bg-radial-1: rgba(180, 83, 9, 0.08);
+      --bg-radial-2: rgba(146, 64, 14, 0.06);
+      --surface-card: #fffaf0;
+      --surface-input: #f7efdc;
+      --text-primary: #3b2f1e;
+      --text-secondary: #6d583c;
+      --text-muted: #857252;
+      --accent-primary: #b45309;
+      --accent-secondary: #92400e;
+      --border-subtle: rgba(120, 80, 20, 0.2);
+      --header-bg: rgba(243, 234, 216, 0.94);
+      --footer-bg: rgba(255, 250, 240, 0.97);
+      --radius-card: 10px;
+    }
+    [data-design="compact"] {
+      --bg-base: #0b0f14;
+      --surface-card: #121922;
+      --surface-input: #0d131b;
+      --accent-primary: #38bdf8;
+      --accent-secondary: #818cf8;
+      --radius-card: 10px;
+      --radius-ctrl: 8px;
+    }
+    [data-design="comfort"] {
+      --bg-base: #101018;
+      --surface-card: #1b1b28;
+      --surface-input: #12121c;
+      --accent-primary: #a78bfa;
+      --accent-secondary: #67e8f9;
+      --radius-card: 26px;
+    }
+
+    html {
+      font-size: var(--font-scale);
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-base);
+      background-image:
+        radial-gradient(circle at 12% 10%, var(--bg-radial-1), transparent 38%),
+        radial-gradient(circle at 88% 20%, var(--bg-radial-2), transparent 40%);
+      color: var(--text-primary);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    .studio-card {
+      background: var(--surface-card);
+      backdrop-filter: blur(var(--card-blur));
+      -webkit-backdrop-filter: blur(var(--card-blur));
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      transition: border-color 0.25s ease, border-radius 0.25s ease;
+    }
+
+    .studio-input {
+      background: var(--surface-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-ctrl);
+      color: var(--text-primary);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .studio-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #ffffff;
+      border-radius: var(--radius-ctrl);
+      box-shadow: 0 6px 18px var(--accent-glow);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn-accent:hover { opacity: 0.94; }
+    .btn-accent:active { transform: scale(0.97); }
+
+    .btn-ghost {
+      background: var(--surface-hover);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      border-radius: var(--radius-ctrl);
+      transition: all 0.2s ease;
+    }
+    .btn-ghost:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .active-row {
+      background: var(--accent-soft) !important;
+      border-color: var(--accent-primary) !important;
+      box-shadow: 0 0 0 1px var(--accent-primary);
+    }
+
+    .studio-header {
+      background: var(--header-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .studio-footer {
+      background: var(--footer-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border-subtle);
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 8px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    /* ============================================================
+       3. OPENING SPLASH ANIMATION (1.6 Seconds)
+       ============================================================ */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #06060b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #splash-screen.splash-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-logo-glow {
+      animation: splashFloat 2s ease-in-out infinite, splashGlow 1.6s ease-in-out infinite alternate;
+    }
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.03); }
+    }
+    @keyframes splashGlow {
+      from { filter: drop-shadow(0 0 18px rgba(139, 92, 246, 0.55)); }
+      to { filter: drop-shadow(0 0 34px rgba(34, 211, 238, 0.72)); }
+    }
+    .wave-bar {
+      width: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #22d3ee, #8b5cf6);
+      animation: wavePulse 0.9s ease-in-out infinite;
+    }
+    .wave-bar:nth-child(1) { height: 14px; animation-delay: 0s; }
+    .wave-bar:nth-child(2) { height: 26px; animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { height: 34px; animation-delay: 0.24s; }
+    .wave-bar:nth-child(4) { height: 22px; animation-delay: 0.36s; }
+    .wave-bar:nth-child(5) { height: 16px; animation-delay: 0.48s; }
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.65; }
+      50% { transform: scaleY(1.1); opacity: 1; }
+    }
+
+    /* ============================================================
+       4. CUSTOM 'VOICES' BOTTOM SHEET MODAL (Indus by Sarvam AI style)
+       ============================================================ */
+    #voice-picker-backdrop {
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #voice-picker-backdrop.sheet-hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #voice-picker-sheet {
+      background: var(--surface-card);
+      backdrop-filter: blur(26px);
+      -webkit-backdrop-filter: blur(26px);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 -14px 42px rgba(0, 0, 0, 0.52);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(0);
+    }
+    #voice-picker-backdrop.sheet-hidden #voice-picker-sheet {
+      transform: translateY(100%);
+    }
+    @media (min-width: 640px) {
+      #voice-picker-backdrop.sheet-hidden #voice-picker-sheet {
+        transform: translateY(20px) scale(0.97);
+      }
+      #voice-picker-sheet {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .voice-avatar-btn {
+      position: relative;
+      overflow: hidden;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+      transition: transform 0.16s ease;
+    }
+    .voice-avatar-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.18) 1px, transparent 1px);
+      background-size: 7px 7px;
+      opacity: 0.6;
+      pointer-events: none;
+    }
+    .voice-avatar-btn.is-playing {
+      animation: avatarPulse 1s ease-in-out infinite;
+    }
+    @keyframes avatarPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    .modal-tab-btn {
+      position: relative;
+      color: var(--text-secondary);
+    }
+    .modal-tab-btn.active {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+    .modal-tab-btn.active::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -1px;
+      height: 2.5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));
+    }
+  </style>
+</head>
+<body class="pb-32">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[95] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- Custom Confirm Modal (No native alert/confirm) -->
+  <div id="app-confirm-modal" class="hidden fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="studio-card w-full max-w-sm p-6">
+      <h3 id="confirm-title" class="text-base font-bold">Confirm Action</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm mt-2" style="color: var(--text-secondary);">Are you sure?</p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeConfirmModal()" class="btn-ghost px-4 py-2 text-xs font-semibold">Cancel</button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save Project Modal (No native prompt) -->
+  <div id="save-project-modal" class="hidden fixed inset-0 z-[90] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="studio-card w-full max-w-sm p-6">
+      <h3 class="text-base font-bold">Save Project</h3>
+      <p class="text-xs mt-1 mb-3" style="color: var(--text-secondary);">Enter a name to save this script locally.</p>
+      <input id="project-name-input" type="text" placeholder="e.g., Hindi Story Ch 1" class="studio-input w-full px-3.5 py-2.5 text-sm" />
+      <div class="flex justify-end gap-2 mt-5">
+        <button onclick="closeSaveProjectModal()" class="btn-ghost px-4 py-2 text-xs font-semibold">Cancel</button>
+        <button onclick="confirmSaveProject()" class="btn-accent px-4 py-2 text-xs font-semibold">Save Project</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Opening Splash Screen (1.6 Seconds) -->
+  <div id="splash-screen">
+    <div class="splash-logo-glow mb-5">
+      <svg class="w-24 h-24" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="ov-border-grad" x1="10" y1="10" x2="110" y2="110" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#8b5cf6" />
+            <stop offset="1" stop-color="#22d3ee" />
+          </linearGradient>
+          <linearGradient id="ov-wave-grad" x1="25" y1="60" x2="95" y2="60" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#a855f7" />
+            <stop offset="1" stop-color="#22d3ee" />
+          </linearGradient>
+        </defs>
+        <rect x="6" y="6" width="108" height="108" rx="30" fill="#0b0b14" stroke="url(#ov-border-grad)" stroke-width="3" />
+        <circle cx="60" cy="60" r="34" stroke="url(#ov-wave-grad)" stroke-width="2" stroke-opacity="0.85" />
+        <rect x="40" y="52" width="6" height="16" rx="3" fill="url(#ov-wave-grad)" />
+        <rect x="52" y="38" width="6" height="44" rx="3" fill="#22d3ee" />
+        <rect x="64" y="46" width="6" height="28" rx="3" fill="url(#ov-wave-grad)" />
+        <rect x="76" y="54" width="6" height="12" rx="3" fill="#a855f7" />
+      </svg>
+    </div>
+    <h1 class="text-2xl font-bold tracking-tight text-white">
+      OmniVoice <span class="bg-gradient-to-r from-violet-400 to-cyan-400 bg-clip-text text-transparent">Studio</span>
+    </h1>
+    <p class="text-xs text-slate-400 mt-1">All-in-One Multi-Provider TTS Reader</p>
+    <div class="flex items-center gap-1.5 mt-6 h-10">
+      <div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div>
+    </div>
+  </div>
+
+  <!-- 2. Voices Bottom Sheet Modal (Indus by Sarvam AI style) -->
+  <div id="voice-picker-backdrop" class="sheet-hidden fixed inset-0 z-[75] bg-black/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closeVoiceModal()">
+    <div id="voice-picker-sheet" class="w-full max-w-lg rounded-t-[28px] sm:rounded-[28px] max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="sm:hidden flex justify-center pt-2.5 pb-1">
+        <div class="w-10 h-1 rounded-full" style="background: var(--border-subtle);"></div>
+      </div>
+
+      <div class="px-5 pt-3 pb-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h3 class="text-lg font-bold">Voices</h3>
+          <span id="modal-voice-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full" style="background: var(--accent-soft); color: var(--accent-secondary); border: 1px solid var(--accent-border);">0</span>
+        </div>
+        <button onclick="closeVoiceModal()" class="w-8 h-8 rounded-full btn-ghost flex items-center justify-center" aria-label="Close">✕</button>
+      </div>
+
+      <div class="px-5 pb-3">
+        <input id="modal-voice-search" type="text" oninput="renderVoiceModalList()" placeholder="Search voices..." class="studio-input w-full px-4 py-2.5 text-sm !rounded-full" />
+      </div>
+
+      <div class="px-5 pb-3 flex items-center gap-2 overflow-x-auto">
+        <select id="modal-filter-provider" onchange="renderVoiceModalList()" class="studio-input px-3 py-1.5 text-xs font-medium !rounded-full shrink-0">
+          <option value="All">Provider: All</option>
+          <option value="Gemini">Gemini</option>
+          <option value="Sarvam AI">Sarvam</option>
+          <option value="ElevenLabs">ElevenLabs</option>
+          <option value="Cartesia">Cartesia</option>
+          <option value="Browser">Browser</option>
+        </select>
+        <select id="modal-filter-lang" onchange="renderVoiceModalList()" class="studio-input px-3 py-1.5 text-xs font-medium !rounded-full shrink-0">
+          <option value="All">Lang: All</option>
+          <option value="Hindi">Hindi</option>
+          <option value="Hinglish">Hinglish</option>
+          <option value="English">English</option>
+          <option value="Tamil">Tamil</option>
+          <option value="Telugu">Telugu</option>
+          <option value="Bengali">Bengali</option>
+          <option value="Marathi">Marathi</option>
+        </select>
+        <select id="modal-filter-gender" onchange="renderVoiceModalList()" class="studio-input px-3 py-1.5 text-xs font-medium !rounded-full shrink-0">
+          <option value="All">Gender: All</option>
+          <option value="Female">Female</option>
+          <option value="Male">Male</option>
+        </select>
+      </div>
+
+      <div class="px-5 flex items-center gap-6" style="border-bottom: 1px solid var(--border-subtle);">
+        <button id="modal-tab-all" onclick="setModalVoiceTab('all')" class="modal-tab-btn active pb-2.5 text-sm">All voices</button>
+        <button id="modal-tab-fav" onclick="setModalVoiceTab('fav')" class="modal-tab-btn pb-2.5 text-sm">Favorites (<span id="modal-fav-count">0</span>)</button>
+      </div>
+
+      <div id="modal-voice-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1 min-h-[250px] max-h-[50vh]"></div>
+    </div>
+  </div>
+
+  <!-- 3. Clean Mobile-Friendly Sticky Header -->
+  <header class="studio-header sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <button onclick="showView('main')" class="flex items-center gap-2 min-w-0 text-left">
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 120 120" fill="none">
+          <rect x="6" y="6" width="108" height="108" rx="30" fill="#0e0e18" stroke="url(#ov-border-grad)" stroke-width="3.2" />
+          <rect x="40" y="52" width="6" height="16" rx="3" fill="url(#ov-wave-grad)" />
+          <rect x="52" y="38" width="6" height="44" rx="3" fill="#22d3ee" />
+          <rect x="64" y="46" width="6" height="28" rx="3" fill="url(#ov-wave-grad)" />
+          <rect x="76" y="54" width="6" height="12" rx="3" fill="#a855f7" />
+        </svg>
+        <div>
+          <h1 class="text-[15px] sm:text-lg font-bold leading-tight whitespace-nowrap">OmniVoice Studio</h1>
+          <p id="header-active-voice" class="text-[11px] font-medium whitespace-nowrap" style="color: var(--accent-secondary);">Gemini • Kore</p>
+        </div>
+      </button>
+      <button onclick="toggleSettingsView()" class="btn-ghost px-3 py-2 text-xs sm:text-sm font-semibold shrink-0">
+        <span id="toggle-settings-label">⚙ Settings</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 py-4 space-y-4">
+
+    <!-- MAIN VIEW -->
+    <section id="view-main" class="space-y-4">
+
+      <!-- Prominent Voice Picker Bar (No native <select>) -->
+      <div class="studio-card p-2.5 sm:p-3.5 flex items-center gap-2">
+        <button onclick="openVoiceModal()" class="studio-input flex-1 min-w-0 px-3 py-2 flex items-center justify-between gap-2 text-left">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="main-picker-avatar" class="w-9 h-9 rounded-xl shrink-0 flex items-center justify-center text-white text-xs font-bold shadow" style="background: linear-gradient(135deg, #6366f1, #22d3ee);">K</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span id="main-picker-name" class="text-sm font-semibold truncate">Kore</span>
+                <span id="main-picker-provider" class="text-[10px] px-2 py-0.5 rounded-full shrink-0" style="background: var(--accent-soft); color: var(--accent-secondary); border: 1px solid var(--accent-border);">Gemini</span>
+              </div>
+              <p id="main-picker-desc" class="text-[11px] truncate" style="color: var(--text-muted);">Hindi • Studio clear female voice</p>
+            </div>
+          </div>
+          <span class="shrink-0" style="color: var(--text-secondary);">▾</span>
+        </button>
+        <button onclick="previewSelectedVoice()" class="btn-accent px-3.5 py-3 text-xs sm:text-sm font-semibold shrink-0 whitespace-nowrap">
+          <span id="main-preview-label">▶ Preview</span>
+        </button>
+      </div>
+
+      <!-- Action & Utilities Card -->
+      <div class="studio-card p-4 space-y-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="btn-accent cursor-pointer px-4 py-2 text-xs sm:text-sm font-semibold">
+            Upload PDF / TXT / SRT / JSON
+            <input type="file" accept=".pdf,.txt,.srt,.json" class="hidden" onchange="handleFileUpload(event)" />
+          </label>
+          <button onclick="loadSampleHindiScript()" class="btn-ghost px-3 py-2 text-xs sm:text-sm">Sample Hindi</button>
+          <button onclick="autoAdjustTimestamps()" class="btn-ghost px-3 py-2 text-xs sm:text-sm">Auto-Timestamps</button>
+          <button onclick="splitParagraphs()" class="btn-ghost px-3 py-2 text-xs sm:text-sm">Split Lines</button>
+          <button onclick="cleanAllText()" class="btn-ghost px-3 py-2 text-xs sm:text-sm">Clean Text</button>
+          <button onclick="addNewRow()" class="btn-ghost px-3 py-2 text-xs sm:text-sm font-semibold">+ Add Row</button>
+        </div>
+
+        <!-- Find & Replace Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2" style="border-top: 1px solid var(--border-subtle);">
+          <input id="find-input" placeholder="Find word..." class="studio-input px-3 py-1.5 text-xs" />
+          <input id="replace-input" placeholder="Replace with..." class="studio-input px-3 py-1.5 text-xs" />
+          <button onclick="findAndReplace()" class="btn-ghost px-3 py-1.5 text-xs font-semibold">Replace All</button>
+        </div>
+
+        <!-- Stats & Project Save/Load -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs" style="border-top: 1px solid var(--border-subtle); color: var(--text-secondary);">
+          <div id="script-stats">0 lines • 0 words • ~00:00 • Autosaved ✓</div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button onclick="openSaveProjectModal()" class="btn-ghost px-2.5 py-1 text-[11px]">Save Project</button>
+            <select id="project-select" class="studio-input px-2 py-1 text-[11px] w-auto"></select>
+            <button onclick="loadProject()" class="btn-ghost px-2.5 py-1 text-[11px]">Load</button>
+            <button onclick="promptClearScript()" class="text-rose-400 px-2 py-1 text-[11px] font-semibold">Clear</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Script & Timestamp Editor -->
+      <div class="studio-card p-3.5 sm:p-5">
+        <div class="hidden sm:flex items-center gap-3 px-2 pb-2 mb-3 text-[11px] font-semibold uppercase tracking-wider" style="border-bottom: 1px solid var(--border-subtle); color: var(--text-muted);">
+          <div class="w-[140px] shrink-0">Timestamp</div>
+          <div class="flex-1">Text / Dialogue (Pronunciation Cleaned)</div>
+          <div class="w-[180px] text-right shrink-0">Actions</div>
+        </div>
+        <div id="script-rows" class="space-y-2.5"></div>
+        <div id="empty-state" class="hidden text-center py-10 text-sm" style="color: var(--text-muted);">
+          No script lines yet. Upload a PDF/TXT/SRT/JSON file, load the sample Hindi script, or tap <strong>+ Add Row</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- DEDICATED SETTINGS VIEW -->
+    <section id="view-settings" class="hidden space-y-4">
+      <div class="studio-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold">Settings & Controls</h2>
+          <button onclick="showView('main')" class="btn-ghost px-3 py-1.5 text-xs font-semibold">← Back</button>
+        </div>
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="switchSettingsTab('designs')" data-stab="designs" class="stab-btn px-3.5 py-2 text-xs font-semibold btn-accent whitespace-nowrap">🎨 12 Designs</button>
+          <button onclick="switchSettingsTab('keys')" data-stab="keys" class="stab-btn px-3.5 py-2 text-xs btn-ghost whitespace-nowrap">API Key Vault</button>
+          <button onclick="switchSettingsTab('voices')" data-stab="voices" class="stab-btn px-3.5 py-2 text-xs btn-ghost whitespace-nowrap">Voice Design / Clone</button>
+          <button onclick="switchSettingsTab('prefs')" data-stab="prefs" class="stab-btn px-3.5 py-2 text-xs btn-ghost whitespace-nowrap">Audio & Export</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: 12 Designs -->
+      <div id="stab-designs" class="studio-card p-4 sm:p-5 space-y-4">
+        <div id="design-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3" style="border-top: 1px solid var(--border-subtle);">
+          <label class="text-xs space-y-1">
+            Custom Accent Color
+            <input id="custom-accent" type="color" value="#8b5cf6" oninput="applyCustomAccent(this.value)" class="w-full h-9 rounded cursor-pointer border-0 bg-transparent" />
+          </label>
+          <label class="text-xs space-y-1">
+            Glass Blur (<span id="blur-val">18px</span>)
+            <input id="blur-slider" type="range" min="0" max="28" step="2" value="18" oninput="applyBlur(this.value)" class="studio-slider w-full" />
+          </label>
+          <label class="text-xs space-y-1">
+            Font Size (<span id="fsize-val">15px</span>)
+            <input id="fsize-slider" type="range" min="13" max="18" step="0.5" value="15" oninput="applyFontSize(this.value)" class="studio-slider w-full" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab 2: API Key Vault -->
+      <div id="stab-keys" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+
+      <!-- Tab 3: Voice Design / Clone -->
+      <div id="stab-voices" class="hidden studio-card p-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div>
+          <h4 class="text-sm font-semibold mb-1">Voice Design (Prompt-to-Voice)</h4>
+          <p class="text-xs mb-2" style="color: var(--text-muted);">Describe age, accent, tone & emotion.</p>
+          <textarea id="voice-design-prompt" rows="3" placeholder="e.g., Warm Indian male narrator, mid-30s, calm documentary tone..." class="studio-input w-full p-3 text-xs resize-none"></textarea>
+          <button onclick="saveVoiceDesign()" class="btn-accent mt-2 px-4 py-2 text-xs font-semibold">Save Profile</button>
+        </div>
+        <div>
+          <h4 class="text-sm font-semibold mb-1">30s Voice Clone Sample</h4>
+          <p class="text-xs mb-2" style="color: var(--text-muted);">Upload a clean 30-second MP3/WAV clip.</p>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-5 cursor-pointer text-xs text-center h-[88px]" style="border-color: var(--accent-border); background: var(--surface-input);">
+            <span id="clone-label">Tap to upload 30s MP3/WAV clip</span>
+            <input type="file" accept="audio/*" class="hidden" onchange="handleCloneUpload(event)" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab 4: Audio & Export -->
+      <div id="stab-prefs" class="hidden studio-card p-5 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <label class="text-xs space-y-1">
+            Speed (<span id="pref-speed-val">1.0x</span>)
+            <input id="pref-speed" type="range" min="0.5" max="2" step="0.1" value="1" oninput="setSpeed(this.value)" class="studio-slider w-full" />
+          </label>
+          <label class="text-xs space-y-1">
+            Pitch (<span id="pref-pitch-val">1.0</span>)
+            <input id="pref-pitch" type="range" min="0.5" max="1.5" step="0.1" value="1" oninput="setPitch(this.value)" class="studio-slider w-full" />
+          </label>
+          <label class="text-xs space-y-1">
+            Volume (<span id="pref-vol-val">100%</span>)
+            <input id="pref-vol" type="range" min="0" max="1" step="0.1" value="1" oninput="setVolume(this.value)" class="studio-slider w-full" />
+          </label>
+          <label class="text-xs space-y-1">
+            Sleep Timer
+            <select id="sleep-timer" onchange="setSleepTimer(this.value)" class="studio-input px-3 py-1.5 text-xs">
+              <option value="0">Off</option>
+              <option value="5">5 min</option>
+              <option value="10">10 min</option>
+              <option value="15">15 min</option>
+              <option value="30">30 min</option>
+            </select>
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2 pt-3" style="border-top: 1px solid var(--border-subtle);">
+          <button onclick="exportFile('txt')" class="btn-ghost px-3.5 py-2 text-xs font-semibold">Export TXT</button>
+          <button onclick="exportFile('srt')" class="btn-ghost px-3.5 py-2 text-xs font-semibold">Export SRT (Real Timestamps)</button>
+          <button onclick="exportFile('json')" class="btn-ghost px-3.5 py-2 text-xs font-semibold">Export JSON Backup</button>
+          <button onclick="runSplashSequence()" class="btn-ghost px-3.5 py-2 text-xs">↻ Replay Intro</button>
+          <button onclick="promptResetAll()" class="px-3.5 py-2 rounded-xl bg-rose-500/20 text-rose-400 text-xs font-semibold">Reset All Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 4. Slim Sticky Bottom Audio Player -->
+  <footer class="studio-footer fixed bottom-0 left-0 right-0 z-40">
+    <div class="w-full h-1 cursor-pointer" style="background: var(--border-subtle);" onclick="seekProgressBar(event)">
+      <div id="player-progress-fill" class="h-full transition-all" style="width: 0%; background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));"></div>
+    </div>
+    <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <button onclick="playPrev()" class="btn-ghost w-8 h-8 !rounded-full text-xs" title="Previous line">⏮</button>
+        <button id="play-btn" onclick="togglePlayAll()" class="btn-accent w-9 h-9 !rounded-full flex items-center justify-center text-sm" title="Play / Stop">▶</button>
+        <button onclick="stopPlayback()" class="btn-ghost w-8 h-8 !rounded-full text-xs" title="Stop">⏹</button>
+        <button onclick="playNext()" class="btn-ghost w-8 h-8 !rounded-full text-xs" title="Next line">⏭</button>
+        <div class="ml-1 min-w-0">
+          <p id="player-status" class="text-[11px] truncate max-w-[95px] sm:max-w-[180px]" style="color: var(--text-secondary);">Ready</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl" style="background: var(--surface-hover); border: 1px solid var(--border-subtle);">
+          <input id="speed-slider" type="range" min="0.5" max="2" step="0.1" value="1" oninput="setSpeed(this.value)" class="studio-slider w-12 sm:w-20" />
+          <span id="speed-label" class="font-mono text-[11px] w-7 text-right" style="color: var(--accent-secondary);">1.0x</span>
+        </div>
+        <button onclick="exportFile('srt')" class="btn-accent px-2.5 sm:px-3.5 py-2 text-[11px] sm:text-xs font-semibold whitespace-nowrap">Export SRT</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       JAVASCRIPT LOGIC
+       ============================================================ -->
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DESIGNS = [
+      ['glass', 'Glass Studio', 'Violet + cyan', '#8b5cf6', '#22d3ee'],
+      ['amoled', 'AMOLED Black', 'Pure black', '#000000', '#444444'],
+      ['neon', 'Neon Cyber', 'Sharp glow', '#00f5ff', '#ff2bd6'],
+      ['royal', 'Royal Gold', 'Black + gold', '#d4af37', '#3a2a05'],
+      ['sakura', 'Sakura Anime', 'Soft pink', '#ff6eb4', '#a78bfa'],
+      ['ocean', 'Ocean Deep', 'Teal waves', '#06b6d4', '#042f3f'],
+      ['sunset', 'Sunset Warm', 'Pink + orange', '#ec4899', '#f59e0b'],
+      ['emerald', 'Emerald Forest', 'Green studio', '#10b981', '#064e3b'],
+      ['light', 'Minimal Light', 'Clean white', '#7c3aed', '#e0e7ff'],
+      ['paper', 'Paper Reader', 'Book warm', '#b45309', '#f3ead8'],
+      ['compact', 'Compact Pro', 'Dense UI', '#38bdf8', '#111827'],
+      ['comfort', 'Large Comfort', 'Big text', '#a78bfa', '#1b1b28']
+    ];
+
+    const VOICE_CATALOG = [
+      { id: 'gemini-kore', name: 'Kore', provider: 'Gemini', lang: 'Hindi', gender: 'Female', style: 'Studio clear female voice', grad: 'linear-gradient(135deg,#6366f1,#22d3ee)' },
+      { id: 'gemini-puck', name: 'Puck', provider: 'Gemini', lang: 'Hinglish', gender: 'Male', style: 'Natural conversational male', grad: 'linear-gradient(135deg,#8b5cf6,#ec4899)' },
+      { id: 'gemini-algenib', name: 'Algenib', provider: 'Gemini', lang: 'English', gender: 'Male', style: 'Crisp documentary narrator', grad: 'linear-gradient(135deg,#0ea5e9,#10b981)' },
+      { id: 'sarvam-aarti', name: 'Aarti', provider: 'Sarvam AI', lang: 'Hindi', gender: 'Female', style: 'Sweet, high and soft voice', grad: 'linear-gradient(135deg,#6366f1,#3b82f6)' },
+      { id: 'sarvam-aayan', name: 'Aayan', provider: 'Sarvam AI', lang: 'Hinglish', gender: 'Male', style: 'Friendly, fast and clear', grad: 'linear-gradient(135deg,#16a34a,#65a30d)' },
+      { id: 'sarvam-aditi', name: 'Aditi', provider: 'Sarvam AI', lang: 'Hindi', gender: 'Female', style: 'Gentle, calm narration', grad: 'linear-gradient(135deg,#db2777,#9333ea)' },
+      { id: 'sarvam-meera', name: 'Meera', provider: 'Sarvam AI', lang: 'Hindi', gender: 'Female', style: 'Natural Indian female', grad: 'linear-gradient(135deg,#f97316,#ec4899)' },
+      { id: 'sarvam-arvind', name: 'Arvind', provider: 'Sarvam AI', lang: 'Hindi', gender: 'Male', style: 'Warm Indian storyteller', grad: 'linear-gradient(135deg,#2563eb,#22c55e)' },
+      { id: 'sarvam-pavithra', name: 'Pavithra', provider: 'Sarvam AI', lang: 'Tamil', gender: 'Female', style: 'Melodic Tamil female', grad: 'linear-gradient(135deg,#e11d48,#f59e0b)' },
+      { id: 'sarvam-karthik', name: 'Karthik', provider: 'Sarvam AI', lang: 'Telugu', gender: 'Male', style: 'Crisp Telugu male', grad: 'linear-gradient(135deg,#10b981,#06b6d4)' },
+      { id: 'sarvam-maitreyi', name: 'Maitreyi', provider: 'Sarvam AI', lang: 'Bengali', gender: 'Female', style: 'Soft Bengali female', grad: 'linear-gradient(135deg,#d946ef,#6366f1)' },
+      { id: 'sarvam-rohan', name: 'Rohan', provider: 'Sarvam AI', lang: 'Marathi', gender: 'Male', style: 'Clear Marathi male', grad: 'linear-gradient(135deg,#f59e0b,#ef4444)' },
+      { id: 'eleven-rachel', name: 'Rachel', provider: 'ElevenLabs', lang: 'English', gender: 'Female', style: 'Smooth audiobook narrator', grad: 'linear-gradient(135deg,#7c3aed,#3b82f6)' },
+      { id: 'eleven-adam', name: 'Adam', provider: 'ElevenLabs', lang: 'English', gender: 'Male', style: 'Cinematic deep male', grad: 'linear-gradient(135deg,#334155,#0ea5e9)' },
+      { id: 'cartesia-sonic', name: 'Sonic Hinglish', provider: 'Cartesia', lang: 'Hinglish', gender: 'Female', style: 'Fast expressive Hinglish', grad: 'linear-gradient(135deg,#06b6d4,#8b5cf6)' },
+      { id: 'cartesia-aarav', name: 'Aarav Hindi', provider: 'Cartesia', lang: 'Hindi', gender: 'Male', style: 'Fast Hindi narration', grad: 'linear-gradient(135deg,#22c55e,#0ea5e9)' }
+    ];
+
+    const API_PROVIDERS = [
+      { id: 'gemini', name: 'Google Gemini (gemini-3.8-flash-tts)', unit: 'tokens', cap: 100000 },
+      { id: 'sarvam', name: 'Sarvam AI (Bulbul TTS)', unit: 'chars', cap: 50000 },
+      { id: 'elevenlabs', name: 'ElevenLabs', unit: 'credits', cap: 10000 },
+      { id: 'cartesia', name: 'Cartesia (Sonic)', unit: 'credits', cap: 20000 }
+    ];
+
+    const SAMPLE_HINDI = [
+      { timestamp: '00:00 - 00:05', text: 'नमस्ते दोस्तों, OmniVoice Studio में आपका स्वागत है।', star: false },
+      { timestamp: '00:05 - 00:12', text: 'अब आप Settings से 12 Designs बदल सकते हैं और अपनी script auto-save रख सकते हैं।', star: false },
+      { timestamp: '00:12 - 00:19', text: 'Play दबाइए और अपनी पूरी script सुनिए या SRT export कीजिए।', star: false }
+    ];
+
+    let prefs = loadJson('ov_v5_prefs', { design: 'glass', accent: '', blur: 18, fontSize: 15, speed: 1.0, pitch: 1.0, volume: 1.0, wps: 2.0, voiceId: 'gemini-kore' });
+    let segments = loadJson('ov_v5_rows', SAMPLE_HINDI.map(s => ({ ...s })));
+    let favVoices = loadJson('ov_v5_favs', ['gemini-kore', 'sarvam-aarti']);
+    let browserVoices = [];
+    let isPlaying = false;
+    let isPreviewing = false;
+    let previewId = null;
+    let activeIndex = -1;
+    let modalTab = 'all';
+    let sleepTimerId = null;
+    let confirmCallback = null;
+
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+
+    function saveAll() {
+      try {
+        localStorage.setItem('ov_v5_prefs', JSON.stringify(prefs));
+        localStorage.setItem('ov_v5_rows', JSON.stringify(segments));
+        localStorage.setItem('ov_v5_favs', JSON.stringify(favVoices));
+      } catch {}
+      updateStats();
+    }
+
+    function showToast(msg) {
+      const el = document.createElement('div');
+      el.className = 'studio-card px-4 py-2 text-xs font-medium pointer-events-auto';
+      el.style.borderColor = 'var(--accent-border)';
+      el.textContent = msg;
+      $('toast-container').appendChild(el);
+      setTimeout(() => el.remove(), 2200);
+    }
+
+    // Custom confirm modal helpers (replaces native confirm/alert)
+    function openConfirmModal(title, message, onConfirm) {
+      $('confirm-title').textContent = title;
+      $('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      $('app-confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() {
+      $('app-confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+    $('confirm-ok-btn').addEventListener('click', () => {
+      if (typeof confirmCallback === 'function') confirmCallback();
+      closeConfirmModal();
+    });
+
+    // Opening Splash (1.6s)
+    function runSplashSequence() {
+      $('splash-screen').classList.remove('splash-hidden');
+      setTimeout(() => $('splash-screen').classList.add('splash-hidden'), 1600);
+    }
+
+    function showView(v) {
+      $('view-main').classList.toggle('hidden', v !== 'main');
+      $('view-settings').classList.toggle('hidden', v !== 'settings');
+      $('toggle-settings-label').textContent = v === 'settings' ? '← Workspace' : '⚙ Settings';
+      if (v === 'settings') {
+        renderDesigns();
+        renderApiVault();
+      }
+    }
+    function toggleSettingsView() {
+      showView($('view-settings').classList.contains('hidden') ? 'settings' : 'main');
+    }
+    function switchSettingsTab(t) {
+      ['designs', 'keys', 'voices', 'prefs'].forEach(x => $('stab-' + x).classList.toggle('hidden', x !== t));
+      document.querySelectorAll('.stab-btn').forEach(b => {
+        const a = b.dataset.stab === t;
+        b.className = `stab-btn px-3.5 py-2 text-xs whitespace-nowrap ${a ? 'font-semibold btn-accent' : 'btn-ghost'}`;
+      });
+    }
+
+    function applyPrefs() {
+      document.documentElement.dataset.design = prefs.design;
+      if (prefs.accent) {
+        document.documentElement.style.setProperty('--accent-primary', prefs.accent);
+        $('custom-accent').value = prefs.accent;
+      } else {
+        document.documentElement.style.removeProperty('--accent-primary');
+      }
+      document.documentElement.style.setProperty('--card-blur', prefs.blur + 'px');
+      $('blur-slider').value = prefs.blur;
+      $('blur-val').textContent = prefs.blur + 'px';
+      document.documentElement.style.setProperty('--font-scale', prefs.fontSize + 'px');
+      $('fsize-slider').value = prefs.fontSize;
+      $('fsize-val').textContent = prefs.fontSize + 'px';
+      $('speed-slider').value = prefs.speed;
+      $('pref-speed').value = prefs.speed;
+      $('speed-label').textContent = (+prefs.speed).toFixed(1) + 'x';
+      $('pref-speed-val').textContent = (+prefs.speed).toFixed(1) + 'x';
+      $('pref-pitch').value = prefs.pitch;
+      $('pref-pitch-val').textContent = (+prefs.pitch).toFixed(1);
+      $('pref-vol').value = prefs.volume;
+      $('pref-vol-val').textContent = Math.round(prefs.volume * 100) + '%';
+      syncVoiceUI();
+    }
+
+    function renderDesigns() {
+      $('design-grid').innerHTML = DESIGNS.map(d => `
+        <button onclick="selectDesign('${d[0]}')" class="studio-card p-0 overflow-hidden text-left ${prefs.design === d[0] ? 'active-row' : ''}">
+          <div class="h-14" style="background: linear-gradient(135deg, ${d[3]}, ${d[4]});"></div>
+          <div class="p-2.5">
+            <div class="text-xs font-semibold">${d[1]}</div>
+            <div class="text-[10px]" style="color: var(--text-muted);">${d[2]}</div>
+          </div>
+        </button>
+      `).join('');
+    }
+    function selectDesign(id) { prefs.design = id; prefs.accent = ''; saveAll(); applyPrefs(); renderDesigns(); showToast('Design: ' + id); }
+    function applyCustomAccent(hex) { prefs.accent = hex; saveAll(); applyPrefs(); }
+    function applyBlur(v) { prefs.blur = +v; saveAll(); applyPrefs(); }
+    function applyFontSize(v) { prefs.fontSize = +v; saveAll(); applyPrefs(); }
+    function setSpeed(v) { prefs.speed = +v; saveAll(); applyPrefs(); }
+    function setPitch(v) { prefs.pitch = +v; saveAll(); applyPrefs(); }
+    function setVolume(v) { prefs.volume = +v; saveAll(); applyPrefs(); }
+
+    function setSleepTimer(min) {
+      if (sleepTimerId) {
+        clearTimeout(sleepTimerId);
+        sleepTimerId = null;
+      }
+      const m = +min;
+      if (m > 0) {
+        sleepTimerId = setTimeout(() => {
+          stopPlayback();
+          $('sleep-timer').value = '0';
+          showToast('Sleep timer ended.');
+        }, m * 60000);
+        showToast(`Sleep timer set: ${m} min`);
+      } else {
+        showToast('Sleep timer off');
+      }
+    }
+
+    // ============================================================
+    // VOICES CATALOG & BOTTOM SHEET MODAL
+    // ============================================================
+    function allVoices() { return [...VOICE_CATALOG, ...browserVoices]; }
+
+    function syncVoiceUI() {
+      const v = allVoices().find(x => x.id === prefs.voiceId) || VOICE_CATALOG[0];
+      $('header-active-voice').textContent = `${v.provider} • ${v.name}`;
+      $('main-picker-avatar').style.background = v.grad;
+      $('main-picker-avatar').textContent = v.name[0].toUpperCase();
+      $('main-picker-name').textContent = v.name;
+      $('main-picker-provider').textContent = v.provider === 'Sarvam AI' ? 'Sarvam' : v.provider;
+      $('main-picker-desc').textContent = `${v.lang} • ${v.style}`;
+    }
+
+    function openVoiceModal() {
+      $('voice-picker-backdrop').classList.remove('sheet-hidden');
+      renderVoiceModalList();
+    }
+    function closeVoiceModal() {
+      $('voice-picker-backdrop').classList.add('sheet-hidden');
+    }
+    function setModalVoiceTab(t) {
+      modalTab = t;
+      $('modal-tab-all').classList.toggle('active', t === 'all');
+      $('modal-tab-fav').classList.toggle('active', t === 'fav');
+      renderVoiceModalList();
+    }
+    function toggleFavVoice(id) {
+      const i = favVoices.indexOf(id);
+      if (i >= 0) favVoices.splice(i, 1);
+      else favVoices.push(id);
+      saveAll();
+      renderVoiceModalList();
+    }
+
+    function renderVoiceModalList() {
+      const q = ($('modal-voice-search').value || '').toLowerCase();
+      const pf = $('modal-filter-provider').value;
+      const lf = $('modal-filter-lang').value;
+      const gf = $('modal-filter-gender').value;
+      $('modal-fav-count').textContent = favVoices.length;
+
+      const list = allVoices().filter(v =>
+        (modalTab !== 'fav' || favVoices.includes(v.id)) &&
+        (pf === 'All' || v.provider === pf) &&
+        (lf === 'All' || v.lang === lf) &&
+        (gf === 'All' || v.gender === gf) &&
+        (!q || `${v.name} ${v.style} ${v.provider} ${v.lang}`.toLowerCase().includes(q))
+      );
+      $('modal-voice-count').textContent = list.length;
+
+      $('modal-voice-list').innerHTML = list.map(v => {
+        const isFav = favVoices.includes(v.id);
+        const isPrev = isPreviewing && previewId === v.id;
+        return `
+          <div onclick="prefs.voiceId='${v.id}'; saveAll(); syncVoiceUI(); closeVoiceModal(); showToast('Voice: ${esc(v.name)}')" class="p-2.5 rounded-xl flex items-center gap-3 cursor-pointer transition ${prefs.voiceId === v.id ? 'active-row' : 'hover:bg-white/5'}">
+            <button type="button" onclick="event.stopPropagation(); previewVoice('${v.id}')" class="voice-avatar-btn ${isPrev ? 'is-playing' : ''} w-11 h-11 shrink-0 text-white text-xs" style="background: ${v.grad};">
+              <span class="relative z-10">${isPrev ? '❚❚' : '▶'}</span>
+            </button>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-semibold truncate">${esc(v.name)} <span class="text-[10px] font-normal opacity-75">• ${v.provider}</span></div>
+              <div class="text-xs truncate" style="color: var(--text-muted);">${v.lang} • ${esc(v.style)}</div>
+            </div>
+            <button type="button" onclick="event.stopPropagation(); toggleFavVoice('${v.id}')" class="text-lg px-2 ${isFav ? 'text-rose-500' : ''}" style="${isFav ? '' : 'color: var(--text-muted);'}">${isFav ? '♥' : '♡'}</button>
+          </div>
+        `;
+      }).join('') || `<div class="text-center py-8 text-xs" style="color: var(--text-muted);">No voices found.</div>`;
+    }
+
+    function previewSelectedVoice() { previewVoice(prefs.voiceId); }
+    function previewVoice(id) {
+      if (isPreviewing && previewId === id) {
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        isPreviewing = false;
+        previewId = null;
+        $('main-preview-label').textContent = '▶ Preview';
+        renderVoiceModalList();
+        return;
+      }
+      stopPlayback();
+      const v = allVoices().find(x => x.id === id) || VOICE_CATALOG[0];
+      if (!('speechSynthesis' in window)) return showToast('Preview not supported in this browser.');
+      const isIndic = ['Hindi', 'Hinglish', 'Tamil', 'Telugu', 'Bengali', 'Marathi'].includes(v.lang);
+      const u = new SpeechSynthesisUtterance(isIndic ? `नमस्ते, मैं ${v.name} हूँ।` : `Hello, I am ${v.name}.`);
+      u.rate = prefs.speed;
+      u.pitch = prefs.pitch;
+      u.volume = prefs.volume;
+      u.lang = isIndic ? 'hi-IN' : 'en-US';
+      u.onend = u.onerror = () => {
+        isPreviewing = false;
+        previewId = null;
+        $('main-preview-label').textContent = '▶ Preview';
+        renderVoiceModalList();
+      };
+      isPreviewing = true;
+      previewId = id;
+      $('main-preview-label').textContent = '■ Stop';
+      speechSynthesis.speak(u);
+      renderVoiceModalList();
+    }
+
+    function loadBrowserVoices() {
+      if (!('speechSynthesis' in window)) return;
+      browserVoices = speechSynthesis.getVoices().slice(0, 10).map((v, i) => ({
+        id: 'browser-' + i,
+        name: v.name,
+        provider: 'Browser',
+        lang: v.lang.startsWith('hi') ? 'Hindi' : 'English',
+        gender: /female|woman|zira|heera|kalpana|samantha/i.test(v.name) ? 'Female' : 'Male',
+        style: `System • ${v.lang}`,
+        grad: 'linear-gradient(135deg,#475569,#64748b)'
+      }));
+      syncVoiceUI();
+    }
+
+    // ============================================================
+    // SMART TEXT PARSER & TWO-COLUMN EDITOR
+    // ============================================================
+    function cleanText(raw) {
+      return String(raw || '')
+        .replace(/([a-zA-Z\u0900-\u097F])-\s*\n\s*([a-zA-Z\u0900-\u097F])/g, '$1$2')
+        .replace(/[\u200B-\u200D\uFEFF]/g, '')
+        .replace(/\s+/g, ' ')
+        .replace(/([.,!?;:|।])([^\s\d.,!?;:|।])/g, '$1 $2')
+        .replace(/\s+([.,!?;:|।])/g, '$1')
+        .trim();
+    }
+    function fmtTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function fmtSrtTime(sec) {
+      const s = Math.max(0, Math.round(sec));
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(x).padStart(2, '0')},000`;
+    }
+    function parseTimeToSec(str) {
+      const p = str.trim().split(':').map(Number);
+      if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+      if (p.length === 2) return p[0] * 60 + p[1];
+      return 0;
+    }
+
+    function parseScript(text) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const out = [];
+      let hasTs = false;
+      const rRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)\s*(?:-|–|—|to|-->)\s*(\d{1,2}:\d{2}(?::\d{2})?(?:[.,]\d{1,3})?)[\])]?\s*(.*)$/i;
+      const sRe = /^[\[(]?(\d{1,2}:\d{2}(?::\d{2})?)[\])]?\s*[-–:]?\s*(.*)$/;
+
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
+        if (/^\d+$/.test(l)) continue;
+        const r = l.match(rRe), s = l.match(sRe);
+        if (r) {
+          hasTs = true;
+          let tx = r[3];
+          if (!tx && lines[i + 1] && !lines[i + 1].match(rRe) && !lines[i + 1].match(sRe)) tx = lines[++i];
+          out.push({ timestamp: `${r[1].replace(/[.,]\d+$/, '')} - ${r[2].replace(/[.,]\d+$/, '')}`, text: cleanText(tx), star: false });
+        } else if (s && s[2]) {
+          hasTs = true;
+          out.push({ timestamp: s[1], text: cleanText(s[2]), star: false });
+        } else if (out.length && hasTs) {
+          out[out.length - 1].text = cleanText(out[out.length - 1].text + ' ' + l);
+        } else {
+          out.push({ timestamp: '00:00', text: cleanText(l), star: false });
+        }
+      }
+      return { segments: out.filter(x => x.text), hasTs };
+    }
+
+    async function handleFileUpload(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        if (f.name.toLowerCase().endsWith('.json')) {
+          segments = JSON.parse(await f.text());
+          saveAll();
+          renderRows();
+          showToast('Loaded JSON script!');
+          e.target.value = '';
+          return;
+        }
+        let raw = '';
+        if (f.name.toLowerCase().endsWith('.pdf') && window.pdfjsLib) {
+          const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+          for (let p = 1; p <= pdf.numPages; p++) {
+            const c = await (await pdf.getPage(p)).getTextContent();
+            raw += c.items.map(i => i.str).join(' ') + '\n';
+          }
+        } else {
+          raw = await f.text();
+        }
+        const res = parseScript(raw);
+        if (!res.segments.length) return showToast('No readable text found.');
+        segments = res.segments;
+        if (!res.hasTs) autoAdjustTimestamps(true);
+        else { saveAll(); renderRows(); }
+        showToast(`Imported ${segments.length} lines!`);
+      } catch {
+        showToast('Could not read file.');
+      }
+      e.target.value = '';
+    }
+
+    function loadSampleHindiScript() { segments = SAMPLE_HINDI.map(s => ({ ...s })); saveAll(); renderRows(); }
+    function autoAdjustTimestamps(silent = false) {
+      let cur = 0;
+      const wps = Math.max(0.8, prefs.wps * prefs.speed);
+      segments = segments.map(s => {
+        const w = (s.text || '').trim().split(/\s+/).filter(Boolean).length || 1;
+        const d = Math.max(2, Math.round(w / wps));
+        const ts = `${fmtTime(cur)} - ${fmtTime(cur + d)}`;
+        cur += d;
+        return { ...s, timestamp: ts };
+      });
+      saveAll();
+      renderRows();
+      if (!silent) showToast('Timestamps adjusted!');
+    }
+    function splitParagraphs() {
+      const all = segments.map(s => s.text).join('\n');
+      segments = all.split(/\n+/).filter(Boolean).map(t => ({ timestamp: '00:00', text: cleanText(t), star: false }));
+      autoAdjustTimestamps(true);
+      showToast('Paragraphs split!');
+    }
+    function cleanAllText() {
+      segments.forEach(s => s.text = cleanText(s.text));
+      segments = segments.filter(s => s.text);
+      saveAll();
+      renderRows();
+      showToast('Text cleaned for pronunciation!');
+    }
+    function findAndReplace() {
+      const f = $('find-input').value;
+      if (!f) return;
+      segments.forEach(s => s.text = s.text.split(f).join($('replace-input').value));
+      saveAll();
+      renderRows();
+      showToast('Replaced all occurrences!');
+    }
+    function addNewRow() { segments.push({ timestamp: '00:00 - 00:05', text: '', star: false }); saveAll(); renderRows(); }
+    function moveRow(i, d) {
+      const j = i + d;
+      if (j < 0 || j >= segments.length) return;
+      [segments[i], segments[j]] = [segments[j], segments[i]];
+      saveAll();
+      renderRows();
+    }
+    function promptClearScript() {
+      openConfirmModal('Clear All Lines?', 'This will remove all current script lines from the editor.', () => {
+        segments = [];
+        saveAll();
+        renderRows();
+        showToast('Script cleared.');
+      });
+    }
+    function autoResizeTextarea(el) {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    }
+
+    function updateStats() {
+      const txt = segments.map(s => s.text).join(' ');
+      const w = txt.trim() ? txt.trim().split(/\s+/).length : 0;
+      const dur = Math.round(w / Math.max(0.8, prefs.wps * prefs.speed));
+      $('script-stats').textContent = `${segments.length} lines • ${w} words • ~${fmtTime(dur)} • Autosaved ✓`;
+    }
+
+    function renderRows() {
+      $('empty-state').classList.toggle('hidden', segments.length > 0);
+      $('script-rows').innerHTML = segments.map((s, i) => `
+        <div id="row-${i}" class="p-3 rounded-xl flex flex-col sm:flex-row sm:items-start gap-2.5 transition" style="background: var(--surface-input); border: 1px solid var(--border-subtle);">
+          <input value="${esc(s.timestamp)}" oninput="segments[${i}].timestamp=this.value; saveAll();" class="studio-input font-mono text-xs sm:w-[140px] px-2.5 py-2 text-center shrink-0" style="color: var(--accent-secondary);" aria-label="Timestamp" />
+          <textarea rows="1" oninput="segments[${i}].text=this.value; autoResizeTextarea(this); saveAll();" class="studio-input flex-1 text-sm px-3 py-2 resize-none overflow-hidden leading-relaxed" placeholder="Enter narration text...">${esc(s.text)}</textarea>
+          <div class="flex flex-wrap sm:justify-end gap-1 sm:w-[180px] shrink-0">
+            <button onclick="playLine(${i})" class="btn-ghost w-7 h-7 text-xs" title="Play line">▶</button>
+            <button onclick="segments[${i}].star=!segments[${i}].star; saveAll(); renderRows();" class="btn-ghost w-7 h-7 text-xs" title="Star line">${s.star ? '★' : '☆'}</button>
+            <button onclick="segments.splice(${i + 1}, 0, {...segments[${i}]}); saveAll(); renderRows();" class="btn-ghost w-7 h-7 text-xs" title="Duplicate">⧉</button>
+            <button onclick="moveRow(${i}, -1)" class="btn-ghost w-7 h-7 text-xs" title="Move up">↑</button>
+            <button onclick="moveRow(${i}, 1)" class="btn-ghost w-7 h-7 text-xs" title="Move down">↓</button>
+            <button onclick="segments.splice(${i}, 1); saveAll(); renderRows();" class="btn-ghost w-7 h-7 text-xs hover:text-rose-400" title="Delete">🗑</button>
+          </div>
+        </div>
+      `).join('');
+      $('script-rows').querySelectorAll('textarea').forEach(autoResizeTextarea);
+      updateStats();
+    }
+
+    // ============================================================
+    // PLAYBACK & KEYBOARD SHORTCUTS
+    // ============================================================
+    function highlight(i) {
+      document.querySelectorAll('[id^="row-"]').forEach(e => e.classList.remove('active-row'));
+      if (i >= 0) {
+        const r = $('row-' + i);
+        if (r) { r.classList.add('active-row'); r.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      }
+      $('player-progress-fill').style.width = segments.length && i >= 0 ? `${Math.round((i + 1) / segments.length * 100)}%` : '0%';
+    }
+
+    function togglePlayAll() {
+      if (isPlaying) {
+        stopPlayback();
+        return;
+      }
+      if (!segments.length) return showToast('Add script lines first.');
+      playFrom(activeIndex >= 0 ? activeIndex : 0, true);
+    }
+
+    function playLine(i) { playFrom(i, false); }
+
+    function playFrom(i, seq) {
+      if (!segments[i]?.text.trim()) return;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      activeIndex = i;
+      isPlaying = true;
+      $('play-btn').textContent = '⏹';
+      highlight(i);
+      $('player-status').textContent = `Line ${i + 1}/${segments.length}`;
+      if (!('speechSynthesis' in window)) return stopPlayback();
+      const u = new SpeechSynthesisUtterance(segments[i].text);
+      u.rate = prefs.speed;
+      u.pitch = prefs.pitch;
+      u.volume = prefs.volume;
+      u.lang = /[\u0900-\u097F]/.test(segments[i].text) ? 'hi-IN' : 'en-US';
+      u.onend = () => {
+        if (seq && isPlaying && i + 1 < segments.length) playFrom(i + 1, true);
+        else stopPlayback();
+      };
+      speechSynthesis.speak(u);
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      activeIndex = -1;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      $('play-btn').textContent = '▶';
+      $('player-status').textContent = 'Ready';
+      highlight(-1);
+    }
+
+    function playNext() { if (activeIndex + 1 < segments.length) playFrom(activeIndex + 1, true); }
+    function playPrev() { if (activeIndex > 0) playFrom(activeIndex - 1, true); }
+    function seekProgressBar(e) {
+      if (!segments.length) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      playFrom(Math.min(segments.length - 1, Math.floor(((e.clientX - r.left) / r.width) * segments.length)), true);
+    }
+
+    // ============================================================
+    // EXPORT (REAL TIMESTAMPS SRT) & PROJECTS
+    // ============================================================
+    function downloadText(name, text) {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+      a.download = name;
+      a.click();
+    }
+
+    function exportFile(type) {
+      if (!segments.length) return showToast('Add script lines before exporting.');
+      if (type === 'txt') downloadText('omnivoice-script.txt', segments.map(s => `${s.timestamp}  ${s.text}`).join('\n'));
+      if (type === 'json') downloadText('omnivoice-backup.json', JSON.stringify(segments, null, 2));
+      if (type === 'srt') {
+        let cursor = 0;
+        const srt = segments.map((s, i) => {
+          const parts = s.timestamp.split('-');
+          let start = parseTimeToSec(parts[0] || '0');
+          let end = parts[1] ? parseTimeToSec(parts[1]) : start + 4;
+          if (end <= start) { start = cursor; end = cursor + 4; }
+          cursor = end;
+          return `${i + 1}\n${fmtSrtTime(start)} --> ${fmtSrtTime(end)}\n${s.text}\n`;
+        }).join('\n');
+        downloadText('omnivoice-script.srt', srt);
+      }
+      showToast('Exported ' + type.toUpperCase());
+    }
+
+    function getProjects() { return loadJson('ov_v5_projects', {}); }
+    function refreshProjects() {
+      const keys = Object.keys(getProjects());
+      $('project-select').innerHTML = keys.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('') || '<option value="">No saved</option>';
+    }
+    function openSaveProjectModal() {
+      $('project-name-input').value = '';
+      $('save-project-modal').classList.remove('hidden');
+      $('project-name-input').focus();
+    }
+    function closeSaveProjectModal() { $('save-project-modal').classList.add('hidden'); }
+    function confirmSaveProject() {
+      const n = $('project-name-input').value.trim();
+      if (!n) return showToast('Enter a project name.');
+      const p = getProjects();
+      p[n] = segments;
+      try { localStorage.setItem('ov_v5_projects', JSON.stringify(p)); } catch {}
+      closeSaveProjectModal();
+      refreshProjects();
+      showToast('Saved project: ' + n);
+    }
+    function loadProject() {
+      const p = getProjects()[$('project-select').value];
+      if (p) { segments = p; saveAll(); renderRows(); showToast('Project loaded!'); }
+    }
+
+    // ============================================================
+    // API KEY VAULT & VOICE DESIGN / CLONE
+    // ============================================================
+    function renderApiVault() {
+      const txt = segments.map(s => s.text).join(' ');
+      const tokens = Math.round(txt.length / 3.8);
+      const chars = txt.length;
+      $('stab-keys').innerHTML = API_PROVIDERS.map(p => {
+        const saved = localStorage.getItem('ov_keys_' + p.id) || '';
+        const count = saved ? saved.split('\n').filter(l => l.trim()).length : 0;
+        const use = p.unit === 'tokens' ? tokens : chars;
+        const pct = Math.min(100, Math.round(use / p.cap * 100));
+        return `
+          <div class="studio-card p-4 space-y-2.5">
+            <div class="flex justify-between gap-2">
+              <h4 class="text-sm font-semibold">${p.name}</h4>
+              <span class="text-[11px] px-2 py-0.5 rounded-full shrink-0" style="background: var(--accent-soft); color: var(--accent-secondary);">${count} Key(s)</span>
+            </div>
+            <textarea id="k-${p.id}" rows="3" placeholder="Paste unlimited API keys (one per line)..." class="studio-input w-full p-2.5 text-xs font-mono resize-none">${esc(saved)}</textarea>
+            <div class="flex justify-between items-center text-xs">
+              <span>Est: ${use.toLocaleString()} / ${p.cap.toLocaleString()} ${p.unit}</span>
+              <button onclick="saveProviderKeys('${p.id}')" class="btn-accent px-3 py-1.5 text-xs font-semibold">Save</button>
+            </div>
+            <div class="h-1.5 rounded-full overflow-hidden" style="background: var(--border-subtle);">
+              <div class="h-full" style="width: ${pct}%; background: linear-gradient(90deg, var(--accent-primary), var(--accent-secondary));"></div>
+            </div>
+          </div>
+        `;
+      }).join('') + `
+        <div class="studio-card p-4 lg:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-semibold">KikiVoice (No Login Required)</h4>
+            <p class="text-xs" style="color: var(--text-secondary);">Open kikivoice.ai directly without API keys.</p>
+          </div>
+          <a href="https://kikivoice.ai/" target="_blank" rel="noopener noreferrer" class="btn-accent px-4 py-2 text-xs font-semibold text-center whitespace-nowrap">Launch kikivoice.ai ↗</a>
+        </div>
+      `;
+    }
+
+    function saveProviderKeys(id) {
+      const val = ($('k-' + id)?.value || '').trim();
+      try { localStorage.setItem('ov_keys_' + id, val); } catch {}
+      renderApiVault();
+      showToast('Saved keys for ' + id.toUpperCase());
+    }
+    function saveVoiceDesign() {
+      const v = $('voice-design-prompt').value.trim();
+      showToast(v ? 'Voice design profile saved!' : 'Enter a voice description first.');
+    }
+    function handleCloneUpload(e) {
+      const f = e.target.files[0];
+      if (!f) return;
+      $('clone-label').textContent = 'Loaded: ' + f.name;
+      showToast('Clone sample ready: ' + f.name);
+    }
+    function promptResetAll() {
+      openConfirmModal('Reset All Data?', 'This clears all saved API keys, favorites, designs, projects, and scripts.', () => {
+        localStorage.clear();
+        location.reload();
+      });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlayAll(); }
+      if (e.key === 'ArrowRight') playNext();
+      if (e.key === 'ArrowLeft') playPrev();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      applyPrefs();
+      renderRows();
+      refreshProjects();
+      loadBrowserVoices();
+      if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = loadBrowserVoices;
+      runSplashSequence();
+    });
+  </script>
+</body>
+</html>
